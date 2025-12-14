@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acute UC Clinical & PK Dashboard</title>
+    <style>
+        :root {
+            --primary-color: #005A9C;
+            --secondary-color: #f4f4f4;
+            --text-color: #333;
+            --low-risk-bg: #e8f5e9;
+            --low-risk-text: #2e7d32;
+            --high-risk-bg: #ffebee;
+            --high-risk-text: #c62828;
+            --at-risk-bg: #fffbe6;
+            --border-color: #ddd;
+            --card-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            --active-border: #2196F3;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: var(--primary-color);
+            margin: 0;
+            font-size: 2em;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            color: #555;
+            max-width: 700px;
+            margin: 10px auto 0;
+        }
+
+        h2 {
+            color: var(--primary-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-top: 40px;
+        }
+
+        /* Input Sections */
+        .section-box {
+            background-color: #fafafa;
+            border: 1px solid #eee;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 0.9em; }
+        
+        input[type="range"] { width: 100%; cursor: pointer; }
+        input[type="number"], select {
+            width: 100%; padding: 8px; border: 1px solid #ccc;
+            border-radius: 4px; font-size: 1em; box-sizing: border-box; 
+        }
+
+        .calculate-btn {
+            display: block; width: 100%; padding: 15px;
+            font-size: 1.1em; font-weight: bold; color: #fff;
+            background-color: var(--primary-color);
+            border: none; border-radius: 5px; cursor: pointer;
+            transition: background-color 0.3s; margin-top: 10px;
+        }
+        .calculate-btn:hover { background-color: #004a80; }
+
+        /* Results Panels */
+        .result-panel {
+            display: none; margin-top: 20px; padding: 20px;
+            border-radius: 8px; border: 1px solid var(--border-color);
+            text-align: center; background: #fff;
+        }
+
+        .risk-banner {
+            font-size: 1.4em; font-weight: bold; padding: 12px;
+            border-radius: 5px; margin-bottom: 10px; display: inline-block; width: 80%;
+        }
+        .risk-banner.low-risk { background-color: var(--low-risk-bg); color: var(--low-risk-text); }
+        .risk-banner.high-risk { background-color: var(--high-risk-bg); color: var(--high-risk-text); }
+
+        .metric-value { font-size: 1.8em; font-weight: bold; color: var(--text-color); }
+        .interpretation { color: #555; margin-top: 10px; font-size: 0.95em; }
+
+        /* Metrics Grid for LEIF */
+        .metrics-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px; margin-top: 15px;
+        }
+        .metric-card {
+            background-color: #fff; border: 1px solid #eee; padding: 10px; border-radius: 5px;
+        }
+        .metric-card .label { font-size: 0.8em; color: #777; display: block; }
+        .metric-card .value { font-weight: bold; color: var(--primary-color); }
+
+        /* PK Grid */
+        .pk-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px;
+            text-align: left; margin-top: 15px; background: #f9f9f9;
+            padding: 15px; border-radius: 5px;
+        }
+        .pk-item strong { display: block; color: #555; font-size: 0.9em; }
+        .pk-item span { font-size: 1.2em; font-weight: bold; color: var(--primary-color); }
+
+        /* --- QUADRANT SECTION STYLES --- */
+        .tdm-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .tdm-quadrant {
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px solid transparent;
+            opacity: 0.5; /* Dimmed by default */
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        /* Active State */
+        .tdm-quadrant.active {
+            opacity: 1;
+            border-color: var(--primary-color);
+            transform: scale(1.02);
+            box-shadow: 0 8px 16px rgba(0,90,156,0.2);
+            z-index: 2;
+        }
+
+        .badge {
+            display: none;
+            position: absolute;
+            top: -12px;
+            right: 20px;
+            background: var(--primary-color);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .tdm-quadrant.active .badge { display: block; }
+
+        /* Quadrant Background Colors */
+        .q-high-risk { background-color: var(--high-risk-bg); color: #8a1c1c; }
+        .q-at-risk { background-color: var(--at-risk-bg); color: #856404; }
+        .q-low-risk { background-color: var(--low-risk-bg); color: #1b5e20; }
+
+        .tdm-quadrant h3 { margin-top: 0; font-size: 1.1em; }
+        .tdm-quadrant strong { display: block; margin-top: 10px; font-size: 0.95em;}
+        .tdm-quadrant p { font-size: 0.9em; margin-bottom: 5px; }
+
+        .footer {
+            text-align: center; font-size: 0.8em; color: #888;
+            border-top: 1px solid var(--border-color); margin-top: 40px; padding-top: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .input-grid, .tdm-grid, .pk-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header class="header">
+            <h1>Acute UC Clinical & PK Dashboard</h1>
+            <p>Integrated decision support for Infliximab rescue therapy. Calculate Clinical Risk (LEIF) and Pharmacokinetic Exposure (AUC) to determine the mechanism of failure or response.</p>
+        </header>
+
+        <!-- ========================================= -->
+        <!-- TOOL 1: LEIF SCORE -->
+        <!-- ========================================= -->
+        <section>
+            <h2>1. Clinical Risk (LEIF Score)</h2>
+            <div class="section-box">
+                <p style="font-style:italic; font-size:0.9em;">Predicts failure based on Day 0 & Day 2 clinical markers.</p>
+                
+                <div class="input-group">
+                    <label>Day 2 Stool Frequency: <span id="d2-stool-val">8</span></label>
+                    <input type="range" id="d2-stool" min="0" max="30" value="8">
+                </div>
+
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Day 0 CRP (mg/L): <span id="d0-crp-val">67</span></label>
+                        <input type="range" id="d0-crp" min="1" max="400" value="67">
+                    </div>
+                    <div class="input-group">
+                        <label>Day 2 CRP (mg/L): <span id="d2-crp-val">43</span></label>
+                        <input type="range" id="d2-crp" min="1" max="400" value="43">
+                    </div>
+                </div>
+
+                <button id="calc-leif-btn" class="calculate-btn">Calculate LEIF Score</button>
+            </div>
+
+            <!-- LEIF Results -->
+            <div id="leif-result" class="result-panel">
+                <div id="leif-banner" class="risk-banner"></div>
+                <div class="metric-value" id="leif-prob"></div>
+                <div class="interpretation" id="leif-text"></div>
+                
+                <div style="margin-top:15px; border-top:1px dashed #ccc; padding-top:10px;">
+                    <small>Performance at this threshold:</small>
+                    <div class="metrics-grid">
+                        <div class="metric-card"><span class="label">Sens</span><span class="value" id="m-sens"></span></div>
+                        <div class="metric-card"><span class="label">Spec</span><span class="value" id="m-spec"></span></div>
+                        <div class="metric-card"><span class="label">PPV</span><span class="value" id="m-ppv"></span></div>
+                        <div class="metric-card"><span class="label">NPV</span><span class="value" id="m-npv"></span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- TOOL 2: AUC CALCULATOR -->
+        <!-- ========================================= -->
+        <section>
+            <h2>2. Pharmacokinetics (AUC Calculator)</h2>
+            <div class="section-box">
+                <p style="font-style:italic; font-size:0.9em;">
+                    Uses Bayesian estimation to calculate Exposure (AUC) based on a single Point-of-Care (POC) level taken within the first 48-72 hours.
+                </p>
+
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Patient Weight (kg)</label>
+                        <input type="number" id="pk-weight" placeholder="e.g. 75">
+                    </div>
+                    <div class="input-group">
+                        <label>Biological Sex</label>
+                        <select id="pk-sex">
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>1st Dose Administered</label>
+                        <select id="pk-dose">
+                            <option value="5">5 mg/kg</option>
+                            <option value="10">10 mg/kg</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>POC Level Measured (µg/mL)</label>
+                        <input type="number" id="pk-level" placeholder="e.g. 25.0">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Time from Start of Infusion to Blood Draw (Hours)</label>
+                    <input type="number" id="pk-time" placeholder="e.g. 44">
+                    <small style="color:#666;">Usually between 24 and 72 hours.</small>
+                </div>
+
+                <button id="calc-pk-btn" class="calculate-btn">Calculate AUC & Clearance</button>
+            </div>
+
+            <!-- PK Results -->
+            <div id="pk-result" class="result-panel">
+                <div id="pk-banner" class="risk-banner"></div>
+                
+                <div class="pk-grid">
+                    <div class="pk-item">
+                        <strong>Calculated AUC (0-48h)</strong>
+                        <span id="pk-auc-val">--</span>
+                        <small>Target: >154.4 mg*day/L</small>
+                    </div>
+                    <div class="pk-item">
+                        <strong>Estimated Clearance</strong>
+                        <span id="pk-cl-val">--</span>
+                        <small>L/day</small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- TOOL 3: DECISION QUADRANTS -->
+        <!-- ========================================= -->
+        <section class="tdm-section">
+            <h2>3. Clinical Decision Matrix</h2>
+            <p style="margin-bottom:20px; color:#555;">Calculate both scores above to identify the patient's status.</p>
+            
+            <div class="tdm-grid">
+                <!-- Q1 -->
+                <div id="q1" class="tdm-quadrant q-high-risk">
+                    <div class="badge">CURRENT STATUS</div>
+                    <h3>Quadrant 1: PK Failure</h3>
+                    <p style="border-bottom:1px solid rgba(0,0,0,0.1); padding-bottom:5px;">
+                        High Clinical Risk (LEIF High)<br>
+                        + Low Drug Exposure (AUC Low)
+                    </p>
+                    <p>Patient is failing due to high clearance washing out the drug.</p>
+                    <strong>Action:</strong>
+                    <p>Immediate 2nd Dose or Accelerated Schedule to boost AUC.</p>
+                </div>
+
+                <!-- Q2 -->
+                <div id="q2" class="tdm-quadrant q-high-risk">
+                    <div class="badge">CURRENT STATUS</div>
+                    <h3>Quadrant 2: PD Failure</h3>
+                    <p style="border-bottom:1px solid rgba(0,0,0,0.1); padding-bottom:5px;">
+                        High Clinical Risk (LEIF High)<br>
+                        + Good Drug Exposure (AUC High)
+                    </p>
+                    <p>Patient is failing despite having enough drug. This is mechanistic escape.</p>
+                    <strong>Action:</strong>
+                    <p>Switch Class (e.g. JAKi/Upadacitinib) or Surgery.</p>
+                </div>
+
+                <!-- Q4 (At Risk) -->
+                <div id="q4" class="tdm-quadrant q-at-risk">
+                    <div class="badge">CURRENT STATUS</div>
+                    <h3>Quadrant 4: At-Risk Responder</h3>
+                    <p style="border-bottom:1px solid rgba(0,0,0,0.1); padding-bottom:5px;">
+                        Low Clinical Risk (LEIF Low)<br>
+                        + Low Drug Exposure (AUC Low)
+                    </p>
+                    <p>Patient is responding clinically, but low drug levels threaten durability.</p>
+                    <strong>Action:</strong>
+                    <p>Continue IFX but proactively optimise dose.</p>
+                </div>
+
+                <!-- Q3 (Success) -->
+                <div id="q3" class="tdm-quadrant q-low-risk">
+                    <div class="badge">CURRENT STATUS</div>
+                    <h3>Quadrant 3: True Responder</h3>
+                    <p style="border-bottom:1px solid rgba(0,0,0,0.1); padding-bottom:5px;">
+                        Low Clinical Risk (LEIF Low)<br>
+                        + Good Drug Exposure (AUC High)
+                    </p>
+                    <p>Clinical improvement aligns with sufficient drug exposure.</p>
+                    <strong>Action:</strong>
+                    <p>Continue Standard Therapy.</p>
+                </div>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <p><strong>Disclaimer:</strong> For educational purposes only. Bayesian estimates based on Fasanmade et al. structural model with ASUC-specific priors derived from PREDICT-UC data.</p>
+        </footer>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- GLOBAL STATE ---
+        let currentLEIFStatus = null; // 'High' or 'Low'
+        let currentPKStatus = null;   // 'High' (Good Exposure) or 'Low' (Bad Exposure)
+
+        // --- UI HELPERS ---
+        const getEl = (id) => document.getElementById(id);
+        const setTxt = (id, txt) => document.getElementById(id).textContent = txt;
+
+        // Sliders
+        ['d2-stool', 'd0-crp', 'd2-crp'].forEach(id => {
+            getEl(id).addEventListener('input', (e) => setTxt(id+'-val', e.target.value));
+        });
+
+        // ============================================
+        // 1. LEIF SCORE LOGIC
+        // ============================================
+        const leifMetrics = [
+            { t: 0.05, sens: 100, spec: 2, ppv: 16, npv: 100 }, { t: 0.10, sens: 100, spec: 24, ppv: 19, npv: 100 },
+            { t: 0.20, sens: 92, spec: 45, ppv: 24, npv: 97 }, { t: 0.30, sens: 92, spec: 60, ppv: 30, npv: 98 },
+            { t: 0.40, sens: 88, spec: 74, ppv: 39, npv: 97 }, { t: 0.45, sens: 88, spec: 80, ppv: 45, npv: 97 },
+            { t: 0.50, sens: 80, spec: 82, ppv: 44, npv: 96 }, { t: 0.60, sens: 68, spec: 88, ppv: 50, npv: 94 },
+            { t: 0.70, sens: 60, spec: 92, ppv: 58, npv: 93 }, { t: 0.80, sens: 40, spec: 93, ppv: 53, npv: 89 },
+            { t: 0.90, sens: 20, spec: 98, ppv: 63, npv: 87 }
+        ];
+
+        getEl('calc-leif-btn').addEventListener('click', () => {
+            const d2s = parseFloat(getEl('d2-stool').value);
+            const d0c = parseFloat(getEl('d0-crp').value);
+            const d2c = parseFloat(getEl('d2-crp').value);
+
+            if (d0c <= 0) return alert("Day 0 CRP must be > 0");
+
+            const ratio = d2c / d0c;
+            const logOdds = -3.607 + (0.291 * d2s) + (0.042 * d2c) + (0.240 * ratio);
+            const prob = 1 / (1 + Math.exp(-logOdds));
+
+            // Display Results
+            getEl('leif-result').style.display = 'block';
+            setTxt('leif-prob', `Risk Probability: ${(prob * 100).toFixed(1)}%`);
+            const banner = getEl('leif-banner');
+
+            if (prob < 0.45) {
+                currentLEIFStatus = 'Low';
+                banner.className = 'risk-banner low-risk';
+                banner.textContent = 'LEIF: LOW RISK';
+                setTxt('leif-text', 'High likelihood of response based on clinical parameters.');
+            } else {
+                currentLEIFStatus = 'High';
+                banner.className = 'risk-banner high-risk';
+                banner.textContent = 'LEIF: HIGH RISK';
+                setTxt('leif-text', 'High likelihood of failure based on clinical parameters.');
+            }
+
+            // Find closest metrics
+            let m = leifMetrics.reduce((prev, curr) => 
+                Math.abs(curr.t - prob) < Math.abs(prev.t - prob) ? curr : prev
+            );
+            setTxt('m-sens', m.sens + '%'); setTxt('m-spec', m.spec + '%');
+            setTxt('m-ppv', m.ppv + '%'); setTxt('m-npv', m.npv + '%');
+
+            updateQuadrants();
+        });
+
+
+        // ============================================
+        // 2. BAYESIAN AUC CALCULATOR LOGIC
+        // ============================================
+        
+        // --- CONSTANTS (From Fasanmade & PREDICT Analysis) ---
+        const V2_POP = 4.13;
+        const Q_POP = 7.14;
+        const CL_PRIOR_MEDIAN = 0.72; // Day 3 Physiology
+        const CL_PRIOR_LOG_MEAN = Math.log(CL_PRIOR_MEDIAN);
+        const OMEGA_CL = 0.45;
+        const SIGMA_ERR = 0.40;
+        const T_INF_DAYS = 2 / 24; // 2 hours in days
+        
+        // **UPDATED THRESHOLD FROM FINAL ROC ANALYSIS**
+        const AUC_THRESHOLD = 154.4; 
+
+        // --- PK MATH FUNCTIONS ---
+
+        function getPredConc(CL, V1, V2, Q, Dose, t, tInf) {
+            if (V1 <= 0) return 0;
+            
+            const k10 = CL / V1; const k12 = Q / V1; const k21 = Q / V2;
+            const discrim = Math.pow(k12 + k21 + k10, 2) - 4 * k21 * k10;
+            if (discrim < 0) return 0; 
+            
+            const sqrtDiscrim = Math.sqrt(discrim);
+            const beta = 0.5 * (k12 + k21 + k10 - sqrtDiscrim);
+            const alpha = (k21 * k10) / beta;
+
+            const A = (1/V1) * (alpha - k21) / (alpha - beta);
+            const B = (1/V1) * (k21 - beta) / (alpha - beta);
+
+            let conc = 0;
+            if (t <= 0) conc = 0;
+            else if (t <= tInf) conc = (Dose / tInf) * ( (A/alpha)*(1 - Math.exp(-alpha*t)) + (B/beta)*(1 - Math.exp(-beta*t)) );
+            else {
+                const termA = (A * (1 - Math.exp(-alpha * tInf)) * Math.exp(-alpha * (t - tInf))) / (tInf * alpha);
+                const termB = (B * (1 - Math.exp(-beta * tInf)) * Math.exp(-beta * (t - tInf))) / (tInf * beta);
+                conc = Dose * (termA + termB);
+            }
+            return Math.max(conc, 0.000001);
+        }
+
+        // Objective Function
+        function mapObjective(logCL, params) {
+            const CL_est = Math.exp(logCL);
+            const conc_pred = getPredConc(CL_est, params.V1, V2_POP, Q_POP, params.Dose, params.time, T_INF_DAYS);
+            
+            const priorObj = Math.pow(logCL - CL_PRIOR_LOG_MEAN, 2) / Math.pow(OMEGA_CL, 2);
+            const likObj = Math.pow(Math.log(params.Obs) - Math.log(conc_pred), 2) / Math.pow(SIGMA_ERR, 2);
+            return priorObj + likObj;
+        }
+
+        // Grid Search Optimizer
+        function findOptimalCL(params) {
+            let bestLogCL = CL_PRIOR_LOG_MEAN;
+            let bestScore = Infinity;
+
+            for (let cl = 0.1; cl <= 10; cl += 0.1) {
+                const logVal = Math.log(cl);
+                const score = mapObjective(logVal, params);
+                if (score < bestScore) { bestScore = score; bestLogCL = logVal; }
+            }
+            
+            const fineStart = Math.exp(bestLogCL) - 0.15;
+            const fineEnd = Math.exp(bestLogCL) + 0.15;
+            for (let cl = fineStart; cl <= fineEnd; cl += 0.01) {
+                if(cl <= 0) continue;
+                const logVal = Math.log(cl);
+                const score = mapObjective(logVal, params);
+                if (score < bestScore) { bestScore = score; bestLogCL = logVal; }
+            }
+            return Math.exp(bestLogCL);
+        }
+
+        // Calculate AUC (Trapezoidal Rule)
+        function calculateAUC(CL, params) {
+            let area = 0;
+            const step = 0.5; // 30 min steps
+            const totalHours = 48; // AUC 0-48h
+            const tInfDays = 2/24;
+            let prevConc = 0; 
+            
+            for(let h = step; h <= totalHours; h += step) {
+                const tDays = h / 24;
+                const currConc = getPredConc(CL, params.V1, V2_POP, Q_POP, params.Dose, tDays, tInfDays);
+                const stepDays = step / 24;
+                area += ((prevConc + currConc) / 2) * stepDays;
+                prevConc = currConc;
+            }
+            return area;
+        }
+
+        getEl('calc-pk-btn').addEventListener('click', () => {
+            const weight = parseFloat(getEl('pk-weight').value);
+            const sex = getEl('pk-sex').value;
+            const doseMgKg = parseFloat(getEl('pk-dose').value);
+            const level = parseFloat(getEl('pk-level').value);
+            const timeHrs = parseFloat(getEl('pk-time').value);
+
+            if (!weight || !level || !timeHrs) return alert("Please fill in all PK fields.");
+            if (timeHrs < 2) return alert("Time must be after infusion start (>2 hours).");
+
+            // Calculate V1 (PREDICT Formula)
+            const sexFactor = (sex === 'female') ? 0.863 : 1.0;
+            const V1 = 3.29 * Math.pow(weight / 77, 0.538) * sexFactor;
+            const totalDose = doseMgKg * weight;
+            const timeDays = timeHrs / 24;
+
+            const params = { V1: V1, Dose: totalDose, Obs: level, time: timeDays };
+
+            // 2. Estimate Clearance
+            const estimatedCL = findOptimalCL(params);
+
+            // 3. Calculate AUC
+            const auc0_48 = calculateAUC(estimatedCL, params);
+
+            // 4. Display Results
+            getEl('pk-result').style.display = 'block';
+            getEl('pk-auc-val').textContent = auc0_48.toFixed(1);
+            getEl('pk-cl-val').textContent = estimatedCL.toFixed(2);
+
+            const banner = getEl('pk-banner');
+
+            if (auc0_48 >= AUC_THRESHOLD) {
+                currentPKStatus = 'High'; // High Exposure is Good
+                banner.className = 'risk-banner low-risk';
+                banner.textContent = 'AUC: LOW RISK (Good Exposure)';
+            } else {
+                currentPKStatus = 'Low'; // Low Exposure is Bad
+                banner.className = 'risk-banner high-risk';
+                banner.textContent = 'AUC: HIGH RISK (Low Exposure)';
+            }
+            updateQuadrants();
+        });
+
+        // --- LOGIC 3: QUADRANT SELECTOR ---
+        function updateQuadrants() {
+            // Reset all
+            ['q1', 'q2', 'q3', 'q4'].forEach(id => {
+                getEl(id).classList.remove('active');
+            });
+
+            // If both are calculated, highlight specific
+            if (currentLEIFStatus && currentPKStatus) {
+                if (currentLEIFStatus === 'High' && currentPKStatus === 'Low') {
+                    // High Risk + Low Exposure = PK Failure
+                    getEl('q1').classList.add('active');
+                } else if (currentLEIFStatus === 'High' && currentPKStatus === 'High') {
+                    // High Risk + Good Exposure = PD Failure
+                    getEl('q2').classList.add('active');
+                } else if (currentLEIFStatus === 'Low' && currentPKStatus === 'High') {
+                    // Low Risk + Good Exposure = Success
+                    getEl('q3').classList.add('active');
+                } else if (currentLEIFStatus === 'Low' && currentPKStatus === 'Low') {
+                    // Low Risk + Low Exposure = At Risk
+                    getEl('q4').classList.add('active');
+                }
+                
+                // Scroll to quadrants
+                getEl('q1').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+    </script>
+</body>
+</html>
